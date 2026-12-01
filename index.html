@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>2D Platform Fighter — HTML5/JS</title>
+  <title>Valhalla Arena — 2D Platform Fighter</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -17,35 +17,145 @@
       width: 100vw;
       height: 100vh;
     }
+
+    /* --- CHARACTER & STAGE SELECT OVERLAY --- */
+    #select-screen {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top, #1e293b 0%, #090d16 80%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 20px;
+      z-index: 30;
+    }
+    #select-screen h1 {
+      font-size: 36px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #38bdf8, #f59e0b, #f43f5e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .setup-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(230px, 295px));
+      gap: 16px;
+      width: 100%;
+      max-width: 940px;
+    }
+    .panel {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .panel h2 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: #94a3b8;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .option-card {
+      background: #0f172a;
+      border: 2px solid #1e293b;
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
+    }
+    .option-card:hover {
+      background: #1e293b;
+      transform: translateY(-1px);
+    }
+    .option-card.selected-p1 {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+    }
+    .option-card.selected-p2 {
+      border-color: #f43f5e;
+      background: rgba(244, 63, 94, 0.14);
+    }
+    .option-card.selected-stage {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.14);
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .card-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+    .start-row {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    button {
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 8px 15px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    button:hover {
+      background: #1e293b;
+      border-color: #94a3b8;
+    }
+    #start-btn {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: #38bdf8;
+      font-size: 16px;
+      padding: 11px 28px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    #start-btn:hover {
+      filter: brightness(1.12);
+      transform: scale(1.02);
+    }
+
+    /* --- IN-GAME HUD & OVERLAYS --- */
     #top-controls {
       position: absolute;
       top: 14px;
       left: 16px;
-      display: flex;
+      display: none;
       gap: 10px;
       z-index: 10;
     }
-    button {
-      background: rgba(15, 23, 42, 0.88);
-      color: #e2e8f0;
-      border: 1px solid #334155;
-      padding: 7px 13px;
-      border-radius: 6px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-    }
-    button:hover {
-      background: #1e293b;
-      border-color: #64748b;
-    }
     #controls-guide {
       position: absolute;
-      bottom: 14px;
+      bottom: 12px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.82);
+      background: rgba(15, 23, 42, 0.85);
       border: 1px solid #1e293b;
       padding: 8px 16px;
       border-radius: 8px;
@@ -53,18 +163,19 @@
       color: #94a3b8;
       white-space: nowrap;
       pointer-events: none;
+      display: none;
     }
     #controls-guide strong { color: #f8fafc; }
     #match-over {
       position: absolute;
       inset: 0;
-      background: rgba(9, 13, 22, 0.8);
+      background: rgba(9, 13, 22, 0.82);
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 16px;
-      z-index: 20;
+      z-index: 25;
     }
     #match-over h1 {
       font-size: 46px;
@@ -74,20 +185,53 @@
   </style>
 </head>
 <body>
+
+  <!-- CHARACTER & STAGE SELECT SCREEN -->
+  <div id="select-screen">
+    <h1>Valhalla Arena</h1>
+    <div class="setup-grid">
+      <div class="panel">
+        <h2>Player 1 Legend</h2>
+        <div id="p1-roster"></div>
+      </div>
+
+      <div class="panel">
+        <h2>
+          <span>Player 2 / Bot</span>
+          <button id="toggle-ai-btn" style="padding:3px 8px; font-size:11px;">Mode: 1P vs AI</button>
+        </h2>
+        <div id="p2-roster"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Select Arena Stage</h2>
+        <div id="stage-roster"></div>
+      </div>
+    </div>
+
+    <div class="start-row">
+      <button id="start-btn">Start Brawl</button>
+    </div>
+  </div>
+
+  <!-- IN-GAME BUTTONS -->
   <div id="top-controls">
-    <button id="toggle-ai-btn">Mode: 1P vs AI Bot</button>
-    <button id="reset-btn">Reset Match</button>
+    <button id="back-select-btn">Character & Stage Select</button>
+    <button id="reset-btn">Rematch</button>
   </div>
 
   <div id="controls-guide">
-    <strong>P1 (Cyan):</strong> WASD Move/Jump/Drop &bull; <strong>J</strong> Light &bull; <strong>K</strong> Heavy Sig &bull; <strong>L</strong> Dodge
+    <strong>P1:</strong> WASD Move/Jump/Drop &bull; <strong>J</strong> Light &bull; <strong>K</strong> Heavy Sig &bull; <strong>L</strong> Dodge &bull; <strong>E</strong> Pickup / Throw Weapon
     &nbsp;&nbsp;|&nbsp;&nbsp;
-    <strong>P2 (Crimson):</strong> Arrows Move/Jump/Drop &bull; <strong>1 / N</strong> Light &bull; <strong>2 / M</strong> Heavy Sig &bull; <strong>3 / ,</strong> Dodge
+    <strong>P2:</strong> Arrows Move/Jump/Drop &bull; <strong>N</strong> Light &bull; <strong>M</strong> Heavy Sig &bull; <strong>,</strong> Dodge &bull; <strong>.</strong> Pickup / Throw
   </div>
 
   <div id="match-over">
     <h1 id="winner-text">PLAYER 1 WINS!</h1>
-    <button id="play-again-btn" style="font-size:16px; padding:10px 22px;">Play Again</button>
+    <div class="start-row">
+      <button id="play-again-btn" style="font-size:15px; padding:10px 20px;">Rematch</button>
+      <button id="over-select-btn" style="font-size:15px; padding:10px 20px;">Change Legend / Stage</button>
+    </div>
   </div>
 
   <canvas id="game"></canvas>
@@ -95,13 +239,24 @@
   <script>
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
+
+    const selectScreen = document.getElementById('select-screen');
+    const p1RosterEl = document.getElementById('p1-roster');
+    const p2RosterEl = document.getElementById('p2-roster');
+    const stageRosterEl = document.getElementById('stage-roster');
     const toggleAiBtn = document.getElementById('toggle-ai-btn');
+    const startBtn = document.getElementById('start-btn');
+    const topControlsEl = document.getElementById('top-controls');
+    const controlsGuideEl = document.getElementById('controls-guide');
+    const backSelectBtn = document.getElementById('back-select-btn');
     const resetBtn = document.getElementById('reset-btn');
     const matchOverEl = document.getElementById('match-over');
     const winnerTextEl = document.getElementById('winner-text');
     const playAgainBtn = document.getElementById('play-again-btn');
+    const overSelectBtn = document.getElementById('over-select-btn');
 
     let aiEnabled = true;
+    let inMatch = false;
     let gameOver = false;
     let screenShake = 0;
     let hitstopTimer = 0;
@@ -113,7 +268,7 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // --- SIMPLE WEB AUDIO SYNTH FOR HIT & KO SOUNDS ---
+    // --- WEB AUDIO SYNTH ---
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     function playSound(freq, type, duration, vol = 0.12) {
       if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -121,7 +276,7 @@
       const gain = audioCtx.createGain();
       osc.type = type;
       osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + duration);
+      osc.frequency.exponentialRampToValueAtTime(45, audioCtx.currentTime + duration);
       gain.gain.setValueAtTime(vol, audioCtx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
       osc.connect(gain);
@@ -130,30 +285,197 @@
       osc.stop(audioCtx.currentTime + duration);
     }
 
-    // --- STAGE DEFINITION (Small Brawlhaven Layout) ---
-    const stage = {
-      blastZone: { x: -1150, y: -780, w: 2300, h: 1560 },
-      solids: [
-        { x: -390, y: 130, w: 780, h: 250 }
-      ],
-      softPlatforms: [
-        { x: -300, y: 15, w: 175, h: 12 },
-        { x: 125, y: 15, w: 175, h: 12 },
-        { x: -95, y: -105, w: 190, h: 12 }
-      ],
-      ledges: [
-        { x: -416, y: 118, w: 36, h: 42, snapX: -414, snapY: 130 },
-        { x: 380, y: 118, w: 36, h: 42, snapX: 390, snapY: 130 }
-      ],
-      bgPillars: [
-        { x: -560, y: -320, w: 75, h: 750, depth: 0.35 },
-        { x: -200, y: -380, w: 95, h: 820, depth: 0.25 },
-        { x: 240, y: -350, w: 85, h: 780, depth: 0.3 },
-        { x: 520, y: -300, w: 70, h: 740, depth: 0.4 }
-      ]
+    // --- ROSTER DATA: LEGENDS, STAGES, WEAPONS ---
+    const LEGENDS = [
+      {
+        id: 'valkyrie',
+        name: 'Brynn (Valkyrie)',
+        color: '#38bdf8',
+        sigColor: '#7dd3fc',
+        stats: 'Balanced Speed & Force • Sky-Slash Sig',
+        speed: 450,
+        jumpForce: -650,
+        weight: 1.0,
+        sigBonus: { dmg: 4, kb: 30, lift: -0.75 }
+      },
+      {
+        id: 'titan',
+        name: 'Kor (Stone Titan)',
+        color: '#f59e0b',
+        sigColor: '#fbbf24',
+        stats: 'Heavy Armor • High Knockback • Ground Slam',
+        speed: 395,
+        jumpForce: -615,
+        weight: 0.84, // Takes 16% less knockback
+        sigBonus: { dmg: 8, kb: 65, lift: -0.55 }
+      },
+      {
+        id: 'shadow',
+        name: 'Hattori (Demon Ninja)',
+        color: '#f43f5e',
+        sigColor: '#fda4af',
+        stats: 'Blazing Speed • High Jump • Dash Strike',
+        speed: 515,
+        jumpForce: -685,
+        weight: 1.12, // Lighter, takes 12% more knockback
+        sigBonus: { dmg: 3, kb: 25, lift: -0.62, dash: 290 }
+      }
+    ];
+
+    const STAGES = [
+      {
+        id: 'brawlhaven',
+        name: 'Small Brawlhaven',
+        desc: '1 Main Island • 1 High Center Soft Platform',
+        bgAccent: '#1e293b',
+        deckColor: '#38bdf8',
+        blastZone: { x: -1150, y: -780, w: 2300, h: 1560 },
+        solids: [{ x: -390, y: 130, w: 780, h: 250 }],
+        softPlatforms: [{ x: -115, y: -25, w: 230, h: 12 }],
+        ledges: [
+          { x: -416, y: 118, w: 36, h: 42, snapX: -414, snapY: 130 },
+          { x: 380, y: 118, w: 36, h: 42, snapX: 390, snapY: 130 }
+        ]
+      },
+      {
+        id: 'battlefield',
+        name: 'Twilight Battlefield',
+        desc: 'Tri-Platform Triangle Formation for Aerial Combos',
+        bgAccent: '#1e1b4b',
+        deckColor: '#a855f7',
+        blastZone: { x: -1200, y: -820, w: 2400, h: 1640 },
+        solids: [{ x: -410, y: 140, w: 820, h: 250 }],
+        softPlatforms: [
+          { x: -310, y: 20, w: 175, h: 12 },
+          { x: 135, y: 20, w: 175, h: 12 },
+          { x: -95, y: -105, w: 190, h: 12 }
+        ],
+        ledges: [
+          { x: -436, y: 128, w: 36, h: 42, snapX: -434, snapY: 140 },
+          { x: 400, y: 128, w: 36, h: 42, snapX: 410, snapY: 140 }
+        ]
+      },
+      {
+        id: 'greathall',
+        name: 'Split Great Hall',
+        desc: 'Twin Islands with Center Pit & Bridge Platform',
+        bgAccent: '#064e3b',
+        deckColor: '#10b981',
+        blastZone: { x: -1220, y: -800, w: 2440, h: 1600 },
+        solids: [
+          { x: -460, y: 130, w: 340, h: 250 },
+          { x: 120, y: 130, w: 340, h: 250 }
+        ],
+        softPlatforms: [
+          { x: -110, y: 35, w: 220, h: 12 },
+          { x: -340, y: -55, w: 150, h: 12 },
+          { x: 190, y: -55, w: 150, h: 12 }
+        ],
+        ledges: [
+          { x: -486, y: 118, w: 36, h: 42, snapX: -484, snapY: 130 },
+          { x: -146, y: 118, w: 36, h: 42, snapX: -120, snapY: 130 },
+          { x: 94, y: 118, w: 36, h: 42, snapX: 96, snapY: 130 },
+          { x: 434, y: 118, w: 36, h: 42, snapX: 460, snapY: 130 }
+        ]
+      }
+    ];
+
+    const WEAPONS = {
+      unarmed: {
+        name: 'Unarmed',
+        color: '#94a3b8',
+        light: { dmg: 9, baseKb: 220, scaling: 2.8, w: 38, h: 28, cd: 0.28, dur: 0.12 },
+        heavy: { dmg: 19, baseKb: 340, scaling: 4.8, w: 50, h: 38, cd: 0.50, dur: 0.19 }
+      },
+      sword: {
+        name: 'Sword',
+        color: '#38bdf8',
+        light: { dmg: 13, baseKb: 260, scaling: 3.3, w: 62, h: 34, cd: 0.30, dur: 0.14 },
+        heavy: { dmg: 25, baseKb: 400, scaling: 5.6, w: 78, h: 52, cd: 0.54, dur: 0.22 }
+      },
+      hammer: {
+        name: 'Grapple Hammer',
+        color: '#f59e0b',
+        light: { dmg: 17, baseKb: 310, scaling: 4.0, w: 68, h: 46, cd: 0.42, dur: 0.17 },
+        heavy: { dmg: 32, baseKb: 470, scaling: 6.5, w: 86, h: 64, cd: 0.68, dur: 0.26 }
+      },
+      spear: {
+        name: 'Rocket Spear',
+        color: '#a855f7',
+        light: { dmg: 12, baseKb: 250, scaling: 3.2, w: 88, h: 24, cd: 0.32, dur: 0.14 },
+        heavy: { dmg: 24, baseKb: 390, scaling: 5.5, w: 105, h: 42, cd: 0.56, dur: 0.23 }
+      }
     };
 
+    let selectedP1Index = 0;
+    let selectedP2Index = 2;
+    let selectedStageIndex = 0;
+    let currentStage = STAGES[0];
+
+    // --- BUILD SELECT SCREEN UI ---
+    function renderSelectUI() {
+      p1RosterEl.innerHTML = '';
+      p2RosterEl.innerHTML = '';
+      stageRosterEl.innerHTML = '';
+
+      LEGENDS.forEach((leg, idx) => {
+        const c1 = document.createElement('div');
+        c1.className = 'option-card' + (idx === selectedP1Index ? ' selected-p1' : '');
+        c1.innerHTML = `
+          <div class="card-title"><span class="swatch" style="background:${leg.color}"></span>${leg.name}</div>
+          <div class="card-sub">${leg.stats}</div>
+        `;
+        c1.onclick = () => { selectedP1Index = idx; renderSelectUI(); };
+        p1RosterEl.appendChild(c1);
+
+        const c2 = document.createElement('div');
+        c2.className = 'option-card' + (idx === selectedP2Index ? ' selected-p2' : '');
+        c2.innerHTML = `
+          <div class="card-title"><span class="swatch" style="background:${leg.color}"></span>${leg.name}</div>
+          <div class="card-sub">${leg.stats}</div>
+        `;
+        c2.onclick = () => { selectedP2Index = idx; renderSelectUI(); };
+        p2RosterEl.appendChild(c2);
+      });
+
+      STAGES.forEach((st, idx) => {
+        const cs = document.createElement('div');
+        cs.className = 'option-card' + (idx === selectedStageIndex ? ' selected-stage' : '');
+        cs.innerHTML = `
+          <div class="card-title"><span class="swatch" style="background:${st.deckColor}"></span>${st.name}</div>
+          <div class="card-sub">${st.desc}</div>
+        `;
+        cs.onclick = () => { selectedStageIndex = idx; renderSelectUI(); };
+        stageRosterEl.appendChild(cs);
+      });
+    }
+
+    toggleAiBtn.addEventListener('click', () => {
+      aiEnabled = !aiEnabled;
+      toggleAiBtn.textContent = aiEnabled ? 'Mode: 1P vs AI' : 'Mode: 2P Local';
+    });
+
+    startBtn.addEventListener('click', startMatch);
+    resetBtn.addEventListener('click', startMatch);
+    playAgainBtn.addEventListener('click', startMatch);
+
+    function returnToSelect() {
+      inMatch = false;
+      gameOver = false;
+      selectScreen.style.display = 'flex';
+      topControlsEl.style.display = 'none';
+      controlsGuideEl.style.display = 'none';
+      matchOverEl.style.display = 'none';
+    }
+    backSelectBtn.addEventListener('click', returnToSelect);
+    overSelectBtn.addEventListener('click', returnToSelect);
+
+    // --- ENTITIES: PARTICLES, WEAPON DROPS, THROWN WEAPONS ---
     const particles = [];
+    const weaponDrops = [];
+    const thrownWeapons = [];
+    let weaponSpawnTimer = 3.0;
+
     function spawnParticles(x, y, color, count, speed = 350) {
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
@@ -170,15 +492,39 @@
       }
     }
 
+    function spawnRandomWeaponOrb() {
+      if (weaponDrops.length >= 2) return;
+      const types = ['sword', 'hammer', 'spear'];
+      const chosenType = types[Math.floor(Math.random() * types.length)];
+      // Pick a solid platform X coordinate to drop above
+      const solid = currentStage.solids[Math.floor(Math.random() * currentStage.solids.length)];
+      const spawnX = solid.x + 50 + Math.random() * (solid.w - 100);
+      weaponDrops.push({
+        type: chosenType,
+        x: spawnX,
+        y: -260,
+        w: 26,
+        h: 26,
+        vy: 120,
+        grounded: false,
+        pulse: 0
+      });
+    }
+
     // --- FIGHTER FACTORY ---
-    function createFighter(id, name, color, spawnX, controls) {
+    function createFighter(id, legend, spawnX, controls) {
       return {
-        id, name, color, spawnX, controls,
-        x: spawnX, y: -140, w: 26, h: 46,
+        id,
+        legend,
+        name: id === 2 && aiEnabled ? `${legend.name.split(' ')[0]} (BOT)` : legend.name.split(' ')[0],
+        color: id === 1 ? legend.color : (selectedP1Index === selectedP2Index ? '#f43f5e' : legend.color),
+        spawnX,
+        controls,
+        x: spawnX, y: -150, w: 26, h: 46,
         vx: 0, vy: 0,
         facing: spawnX < 0 ? 1 : -1,
-        speed: 440,
-        jumpForce: -640,
+        speed: legend.speed,
+        jumpForce: legend.jumpForce,
         gravity: 1680,
         grounded: false,
         onWall: 0,
@@ -187,43 +533,49 @@
         maxAirJumps: 2,
         dropTimer: 0,
         ledgeCooldown: 0,
-        // Combat attributes
         damage: 0,
         stocks: 3,
         hitstun: 0,
         dodgeTimer: 0,
         dodgeCooldown: 0,
         attackCooldown: 0,
-        activeAttack: null, // { timer, dmg, baseKb, scaling, angle, w, h, offsetX, offsetY, hitSet }
+        weapon: 'unarmed',
+        activeAttack: null,
         aiDecisionTimer: 0,
         aiInput: { left: false, right: false, down: false }
       };
     }
 
     let fighters = [];
-    function resetMatch() {
+    function startMatch() {
+      currentStage = STAGES[selectedStageIndex];
+      inMatch = true;
       gameOver = false;
-      matchOverEl.style.display = 'none';
       particles.length = 0;
+      weaponDrops.length = 0;
+      thrownWeapons.length = 0;
+      weaponSpawnTimer = 2.0;
+
+      selectScreen.style.display = 'none';
+      matchOverEl.style.display = 'none';
+      topControlsEl.style.display = 'flex';
+      controlsGuideEl.style.display = 'block';
+
+      const leftSpawn = currentStage.solids[0].x + currentStage.solids[0].w * 0.35;
+      const rightSolid = currentStage.solids[currentStage.solids.length - 1];
+      const rightSpawn = rightSolid.x + rightSolid.w * 0.65;
+
       fighters = [
-        createFighter(1, 'P1', '#38bdf8', -180, {
+        createFighter(1, LEGENDS[selectedP1Index], leftSpawn, {
           left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS',
-          light: 'KeyJ', heavy: 'KeyK', dodge: 'KeyL'
+          light: 'KeyJ', heavy: 'KeyK', dodge: 'KeyL', action: 'KeyE'
         }),
-        createFighter(2, aiEnabled ? 'BOT' : 'P2', '#f43f5e', 180, {
+        createFighter(2, LEGENDS[selectedP2Index], rightSpawn, {
           left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown',
-          light: 'KeyN', heavy: 'KeyM', dodge: 'Comma'
+          light: 'KeyN', heavy: 'KeyM', dodge: 'Comma', action: 'Period'
         })
       ];
     }
-
-    toggleAiBtn.addEventListener('click', () => {
-      aiEnabled = !aiEnabled;
-      toggleAiBtn.textContent = aiEnabled ? 'Mode: 1P vs AI Bot' : 'Mode: 2P Local';
-      resetMatch();
-    });
-    resetBtn.addEventListener('click', resetMatch);
-    playAgainBtn.addEventListener('click', resetMatch);
 
     // --- INPUT HANDLING ---
     const keys = {};
@@ -231,7 +583,7 @@
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         e.preventDefault();
       }
-      if (!keys[e.code] && !gameOver) {
+      if (!keys[e.code] && inMatch && !gameOver) {
         for (const f of fighters) {
           if (f.id === 2 && aiEnabled) continue;
           if (e.code === f.controls.up) triggerJump(f);
@@ -239,6 +591,7 @@
           if (e.code === f.controls.light) triggerAttack(f, 'light');
           if (e.code === f.controls.heavy) triggerAttack(f, 'heavy');
           if (e.code === f.controls.dodge) triggerDodge(f);
+          if (e.code === f.controls.action) triggerWeaponAction(f);
         }
       }
       keys[e.code] = true;
@@ -283,79 +636,151 @@
       f.grabbingLedge = null;
       f.dodgeTimer = 0.2;
       f.dodgeCooldown = 0.85;
-      f.vx = f.facing * 620;
+      f.vx = f.facing * 630;
       f.vy = 0;
       spawnParticles(f.x + f.w / 2, f.y + f.h / 2, '#ffffff', 8, 200);
+    }
+
+    function triggerWeaponAction(f) {
+      if (f.hitstun > 0) return;
+      // 1. Check if overlapping a weapon drop to pick up
+      for (let i = weaponDrops.length - 1; i >= 0; i--) {
+        const drop = weaponDrops[i];
+        const pickupBox = { x: drop.x - 16, y: drop.y - 16, w: drop.w + 32, h: drop.h + 32 };
+        if (aabb(f, pickupBox)) {
+          f.weapon = drop.type;
+          weaponDrops.splice(i, 1);
+          spawnParticles(f.x + f.w / 2, f.y + f.h / 2, WEAPONS[f.weapon].color, 14, 260);
+          playSound(520, 'sine', 0.12, 0.14);
+          return;
+        }
+      }
+
+      // 2. Otherwise, if holding a weapon, throw it like a projectile!
+      if (f.weapon !== 'unarmed') {
+        const wSpec = WEAPONS[f.weapon];
+        thrownWeapons.push({
+          ownerId: f.id,
+          type: f.weapon,
+          color: wSpec.color,
+          x: f.x + (f.facing === 1 ? f.w : -24),
+          y: f.y + 12,
+          w: 28,
+          h: 12,
+          vx: f.facing * 780,
+          vy: -60,
+          spin: 0,
+          life: 1.4
+        });
+        f.weapon = 'unarmed';
+        playSound(380, 'triangle', 0.09, 0.1);
+      }
     }
 
     function triggerAttack(f, type) {
       if (f.hitstun > 0 || f.attackCooldown > 0 || f.dodgeTimer > 0) return;
       f.grabbingLedge = null;
+
+      const wData = WEAPONS[f.weapon];
       if (type === 'light') {
-        f.attackCooldown = 0.32;
+        const spec = wData.light;
+        f.attackCooldown = spec.cd;
         f.activeAttack = {
           type: 'light',
-          timer: 0.13,
-          dmg: 11,
-          baseKb: 250,
-          scaling: 3.1,
+          weapon: f.weapon,
+          color: wData.color,
+          timer: spec.dur,
+          dmg: spec.dmg,
+          baseKb: spec.baseKb,
+          scaling: spec.scaling,
           angle: { x: f.facing * 0.88, y: -0.47 },
-          w: 42, h: 30,
-          offsetX: f.facing === 1 ? f.w : -42,
-          offsetY: 8,
+          w: spec.w,
+          h: spec.h,
+          offsetX: f.facing === 1 ? f.w : -spec.w,
+          offsetY: (f.h - spec.h) * 0.5,
           hitSet: new Set()
         };
-        playSound(320, 'triangle', 0.08, 0.08);
+        playSound(310, 'triangle', 0.08, 0.08);
       } else {
-        // Heavy Signature Attack
-        f.attackCooldown = 0.56;
-        f.vx += f.facing * 180;
+        // Legend + Weapon Signature Heavy Attack
+        const spec = wData.heavy;
+        const bonus = f.legend.sigBonus;
+        f.attackCooldown = spec.cd;
+        f.vx += f.facing * (bonus.dash || 180);
         f.activeAttack = {
           type: 'heavy',
-          timer: 0.22,
-          dmg: 24,
-          baseKb: 390,
-          scaling: 5.4,
-          angle: { x: f.facing * 0.76, y: -0.65 },
-          w: 58, h: 44,
-          offsetX: f.facing === 1 ? f.w - 4 : -54,
-          offsetY: 0,
+          weapon: f.weapon,
+          color: f.legend.sigColor,
+          timer: spec.dur,
+          dmg: spec.dmg + bonus.dmg,
+          baseKb: spec.baseKb + bonus.kb,
+          scaling: spec.scaling,
+          angle: { x: f.facing * 0.74, y: bonus.lift },
+          w: spec.w,
+          h: spec.h,
+          offsetX: f.facing === 1 ? f.w - 4 : -(spec.w - 4),
+          offsetY: (f.h - spec.h) * 0.4,
           hitSet: new Set()
         };
-        playSound(180, 'sawtooth', 0.16, 0.11);
+        playSound(175, 'sawtooth', 0.17, 0.12);
       }
     }
 
-    // --- SIMPLE AI BOT LOGIC ---
+    // --- AI BOT LOGIC (With Weapon Seeking & Stage Awareness) ---
     function updateBotAI(bot, target, dt) {
       bot.aiDecisionTimer -= dt;
-      const dx = target.x - bot.x;
-      const dy = target.y - bot.y;
-      const dist = Math.hypot(dx, dy);
 
-      // Recovery back to center stage if off-stage or low
-      if (bot.x < -370 || bot.x > 370 || bot.y > 140) {
-        bot.aiInput.left = bot.x > 0;
-        bot.aiInput.right = bot.x < 0;
+      // Check if bot is over a pit / off-stage
+      const overSolid = currentStage.solids.some(s => (bot.x + bot.w / 2) >= s.x && (bot.x + bot.w / 2) <= s.x + s.w);
+      if (!overSolid || bot.y > 145) {
+        // Aim toward nearest solid island center
+        let nearest = currentStage.solids[0];
+        let bestDist = Infinity;
+        for (const s of currentStage.solids) {
+          const cx = s.x + s.w / 2;
+          const d = Math.abs(cx - bot.x);
+          if (d < bestDist) { bestDist = d; nearest = s; }
+        }
+        const targetCenter = nearest.x + nearest.w / 2;
+        bot.aiInput.left = bot.x > targetCenter;
+        bot.aiInput.right = bot.x < targetCenter;
         bot.aiInput.down = false;
-        if (bot.y > 60 && bot.vy > 80 && bot.aiDecisionTimer <= 0) {
+        if (bot.y > 70 && bot.vy > 75 && bot.aiDecisionTimer <= 0) {
           triggerJump(bot);
-          bot.aiDecisionTimer = 0.28;
+          bot.aiDecisionTimer = 0.26;
         }
         return;
       }
 
+      // Seek nearby weapon drop if unarmed
+      if (bot.weapon === 'unarmed' && weaponDrops.length > 0) {
+        const drop = weaponDrops[0];
+        const wDx = drop.x - bot.x;
+        const wDy = drop.y - bot.y;
+        bot.aiInput.left = wDx < -12;
+        bot.aiInput.right = wDx > 12;
+        if (Math.abs(wDx) < 32 && Math.abs(wDy) < 40) {
+          triggerWeaponAction(bot);
+        }
+        return;
+      }
+
+      const dx = target.x - bot.x;
+      const dy = target.y - bot.y;
+      const dist = Math.hypot(dx, dy);
+      const reach = WEAPONS[bot.weapon].light.w + 26;
+
       if (bot.aiDecisionTimer <= 0) {
-        bot.aiDecisionTimer = 0.14 + Math.random() * 0.12;
-        bot.aiInput.left = dx < -48;
-        bot.aiInput.right = dx > 48;
+        bot.aiDecisionTimer = 0.13 + Math.random() * 0.11;
+        bot.aiInput.left = dx < -(reach * 0.65);
+        bot.aiInput.right = dx > (reach * 0.65);
         bot.aiInput.down = dy > 75 && bot.grounded;
 
         if (dy < -75 && (bot.grounded || bot.airJumps > 0)) {
           triggerJump(bot);
         }
-        if (dist < 78 && Math.abs(dy) < 45) {
-          if (target.damage >= 95 && Math.random() < 0.55) {
+        if (dist < reach && Math.abs(dy) < 48) {
+          if (target.damage >= 90 && Math.random() < 0.58) {
             triggerAttack(bot, 'heavy');
           } else {
             triggerAttack(bot, 'light');
@@ -368,7 +793,7 @@
       return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
     }
 
-    // --- PHYSICS & COMBAT STEP ---
+    // --- UPDATE FIGHTERS ---
     function updateFighter(f, dt) {
       if (f.dropTimer > 0) f.dropTimer -= dt;
       if (f.ledgeCooldown > 0) f.ledgeCooldown -= dt;
@@ -400,10 +825,9 @@
         f.y = f.grabbingLedge.snapY;
         f.airJumps = f.maxAirJumps;
       } else {
-        // Horizontal movement
         if (f.dodgeTimer <= 0) {
           if (f.hitstun > 0) {
-            f.vx *= Math.pow(0.25, dt); // Air drag during launch
+            f.vx *= Math.pow(0.25, dt);
           } else {
             const targetVx = dir * f.speed;
             const accel = f.grounded ? 3200 : 2100;
@@ -412,7 +836,6 @@
           }
         }
 
-        // Gravity & Wall Slide
         if (f.dodgeTimer <= 0) {
           let grav = f.gravity;
           if (f.onWall !== 0 && f.vy > 0 && f.hitstun <= 0) {
@@ -422,10 +845,10 @@
           f.vy += grav * dt;
         }
 
-        // Horizontal integration & Solid wall collision
+        // Horizontal movement & solid walls
         f.x += f.vx * dt;
         f.onWall = 0;
-        for (const s of stage.solids) {
+        for (const s of currentStage.solids) {
           if (aabb(f, s)) {
             if (f.vx > 0) {
               f.x = s.x - f.w;
@@ -439,12 +862,12 @@
           }
         }
 
-        // Vertical integration & Floor/Ceiling collision
+        // Vertical movement & solid floors
         const prevBottom = f.y + f.h;
         f.y += f.vy * dt;
         f.grounded = false;
 
-        for (const s of stage.solids) {
+        for (const s of currentStage.solids) {
           if (aabb(f, s)) {
             if (f.vy > 0) {
               f.y = s.y - f.h;
@@ -460,7 +883,7 @@
 
         // Soft one-way platforms
         if (f.vy >= 0 && f.dropTimer <= 0 && f.hitstun <= 0) {
-          for (const p of stage.softPlatforms) {
+          for (const p of currentStage.softPlatforms) {
             if (
               f.x + f.w > p.x &&
               f.x < p.x + p.w &&
@@ -477,7 +900,7 @@
 
         // Ledge Grabs
         if (!f.grounded && f.vy > 0 && f.ledgeCooldown <= 0 && f.hitstun <= 0 && f.dodgeTimer <= 0) {
-          for (const ledge of stage.ledges) {
+          for (const ledge of currentStage.ledges) {
             if (aabb(f, ledge)) {
               f.grabbingLedge = ledge;
               f.onWall = 0;
@@ -487,7 +910,7 @@
         }
       }
 
-      // Active Attack Hitbox Resolution
+      // Active Attack Hitbox
       if (f.activeAttack) {
         const atk = f.activeAttack;
         atk.timer -= dt;
@@ -511,8 +934,8 @@
         }
       }
 
-      // Blast Zone KO Check
-      if (!aabb(f, stage.blastZone)) {
+      // Blast Zone KO
+      if (!aabb(f, currentStage.blastZone)) {
         handleKO(f);
       }
     }
@@ -522,27 +945,27 @@
       target.activeAttack = null;
       target.damage += atk.dmg;
 
-      // Brawlhalla-style exponential knockback scaling
-      const totalForce = atk.baseKb + (target.damage * atk.scaling * 1.45);
+      const totalForce = (atk.baseKb + (target.damage * atk.scaling * 1.45)) * target.legend.weight;
       target.vx = atk.angle.x * totalForce;
       target.vy = atk.angle.y * totalForce;
       target.hitstun = Math.min(0.65, Math.max(0.14, totalForce / 2100));
 
       hitstopTimer = atk.type === 'heavy' ? 0.055 : 0.025;
       screenShake = atk.type === 'heavy' ? 14 : 6;
-      spawnParticles(target.x + target.w / 2, target.y + target.h / 2, atk.type === 'heavy' ? '#f59e0b' : '#ffffff', 16, 420);
-      playSound(atk.type === 'heavy' ? 120 : 210, 'square', 0.14, 0.15);
+      spawnParticles(target.x + target.w / 2, target.y + target.h / 2, atk.color || '#ffffff', 16, 430);
+      playSound(atk.type === 'heavy' ? 115 : 210, 'square', 0.14, 0.15);
     }
 
     function handleKO(f) {
       f.stocks--;
+      f.weapon = 'unarmed';
       spawnParticles(
         Math.max(-950, Math.min(950, f.x)),
         Math.max(-650, Math.min(650, f.y)),
-        f.color, 32, 620
+        f.color, 34, 640
       );
       screenShake = 20;
-      playSound(95, 'sawtooth', 0.35, 0.18);
+      playSound(90, 'sawtooth', 0.35, 0.18);
 
       if (f.stocks <= 0) {
         gameOver = true;
@@ -552,7 +975,7 @@
         matchOverEl.style.display = 'flex';
       } else {
         f.x = f.spawnX;
-        f.y = -200;
+        f.y = -210;
         f.vx = 0;
         f.vy = 0;
         f.damage = 0;
@@ -562,7 +985,6 @@
       }
     }
 
-    // --- DAMAGE COLOR HELPER (White -> Yellow -> Orange -> Deep Red) ---
     function getDamageColor(dmg) {
       if (dmg < 50) return '#f8fafc';
       if (dmg < 100) return '#facc15';
@@ -570,7 +992,7 @@
       return '#ef4444';
     }
 
-    // --- MAIN LOOP ---
+    // --- MAIN GAME LOOP ---
     let lastTime = performance.now();
     function loop(now) {
       const dt = Math.min((now - lastTime) / 1000, 0.05);
@@ -578,7 +1000,59 @@
 
       if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 55);
 
-      if (!gameOver) {
+      if (inMatch && !gameOver) {
+        // Weapon Spawn Timer
+        weaponSpawnTimer -= dt;
+        if (weaponSpawnTimer <= 0) {
+          spawnRandomWeaponOrb();
+          weaponSpawnTimer = 7.5;
+        }
+
+        // Update Falling Weapon Drops
+        for (const drop of weaponDrops) {
+          drop.pulse += dt * 5;
+          if (!drop.grounded) {
+            drop.y += drop.vy * dt;
+            for (const s of currentStage.solids) {
+              if (aabb(drop, s)) {
+                drop.y = s.y - drop.h;
+                drop.grounded = true;
+              }
+            }
+          }
+        }
+
+        // Update Thrown Weapons
+        for (let i = thrownWeapons.length - 1; i >= 0; i--) {
+          const tw = thrownWeapons[i];
+          tw.x += tw.vx * dt;
+          tw.y += tw.vy * dt;
+          tw.vy += 450 * dt;
+          tw.spin += dt * 18;
+          tw.life -= dt;
+
+          let hit = false;
+          for (const f of fighters) {
+            if (f.id === tw.ownerId || f.dodgeTimer > 0 || f.stocks <= 0) continue;
+            if (aabb(tw, f)) {
+              applyKnockback(f, {
+                type: 'light',
+                color: tw.color,
+                dmg: 14,
+                baseKb: 280,
+                scaling: 3.0,
+                angle: { x: Math.sign(tw.vx) * 0.85, y: -0.52 }
+              });
+              hit = true;
+              break;
+            }
+          }
+          if (hit || tw.life <= 0) {
+            spawnParticles(tw.x, tw.y, tw.color, 10, 260);
+            thrownWeapons.splice(i, 1);
+          }
+        }
+
         if (hitstopTimer > 0) {
           hitstopTimer -= dt;
         } else {
@@ -594,7 +1068,7 @@
         if (p.life <= 0) particles.splice(i, 1);
       }
 
-      render();
+      if (inMatch) render();
       requestAnimationFrame(loop);
     }
 
@@ -602,7 +1076,7 @@
       ctx.fillStyle = '#090d16';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Multi-player dynamic camera bounding box
+      // Dynamic Camera
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
       for (const f of fighters) {
         if (f.stocks <= 0) continue;
@@ -615,9 +1089,9 @@
 
       const midX = ((minX + maxX) * 0.5) * 0.65;
       const midY = ((minY + maxY) * 0.5) * 0.55 - 25;
-      const spreadX = Math.max(950, (maxX - minX) + 520);
-      const spreadY = Math.max(620, (maxY - minY) + 380);
-      const zoom = Math.min(1.15, Math.max(0.65, Math.min(canvas.width / spreadX, canvas.height / spreadY)));
+      const spreadX = Math.max(980, (maxX - minX) + 520);
+      const spreadY = Math.max(640, (maxY - minY) + 380);
+      const zoom = Math.min(1.15, Math.max(0.62, Math.min(canvas.width / spreadX, canvas.height / spreadY)));
 
       const shakeX = (Math.random() - 0.5) * screenShake;
       const shakeY = (Math.random() - 0.5) * screenShake;
@@ -628,38 +1102,71 @@
       ctx.translate(-midX, -midY);
 
       // 1. Parallax Pillars
-      for (const p of stage.bgPillars) {
-        ctx.fillStyle = '#111827';
-        ctx.fillRect(p.x + midX * (1 - p.depth), p.y, p.w, p.h);
-      }
+      const pillars = [-580, -210, 230, 540];
+      pillars.forEach((px, i) => {
+        ctx.fillStyle = currentStage.bgAccent;
+        ctx.globalAlpha = 0.45;
+        ctx.fillRect(px + midX * 0.65, -340 - (i % 2) * 50, 80, 780);
+        ctx.globalAlpha = 1;
+      });
 
       // 2. Blast Zone Boundary
       ctx.strokeStyle = 'rgba(239, 68, 68, 0.25)';
       ctx.lineWidth = 4;
       ctx.setLineDash([18, 14]);
-      ctx.strokeRect(stage.blastZone.x, stage.blastZone.y, stage.blastZone.w, stage.blastZone.h);
+      ctx.strokeRect(currentStage.blastZone.x, currentStage.blastZone.y, currentStage.blastZone.w, currentStage.blastZone.h);
       ctx.setLineDash([]);
 
-      // 3. Main Solid Island
-      for (const s of stage.solids) {
+      // 3. Main Solid Islands
+      for (const s of currentStage.solids) {
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(s.x, s.y, s.w, s.h);
-        // Wall-slide neon strips
+        // Wall-slide edges
         ctx.fillStyle = '#3b82f6';
         ctx.fillRect(s.x, s.y, 6, s.h);
         ctx.fillRect(s.x + s.w - 6, s.y, 6, s.h);
-        // Top deck
-        ctx.fillStyle = '#38bdf8';
+        // Top deck trim
+        ctx.fillStyle = currentStage.deckColor;
         ctx.fillRect(s.x, s.y, s.w, 12);
       }
 
       // 4. Soft Pass-Through Platforms
-      for (const p of stage.softPlatforms) {
+      for (const p of currentStage.softPlatforms) {
         ctx.fillStyle = '#10b981';
         ctx.fillRect(p.x, p.y, p.w, p.h);
       }
 
-      // 5. Fighters & Attack Hitboxes
+      // 5. Weapon Drops on Stage
+      for (const drop of weaponDrops) {
+        const wColor = WEAPONS[drop.type].color;
+        const glow = 6 + Math.sin(drop.pulse) * 3;
+        ctx.save();
+        ctx.fillStyle = wColor;
+        ctx.shadowColor = wColor;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(drop.x + drop.w / 2, drop.y + drop.h / 2, 12 + glow * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(WEAPONS[drop.type].name.toUpperCase(), drop.x + drop.w / 2, drop.y - 10);
+        ctx.restore();
+      }
+
+      // 6. Thrown Weapons
+      for (const tw of thrownWeapons) {
+        ctx.save();
+        ctx.translate(tw.x + tw.w / 2, tw.y + tw.h / 2);
+        ctx.rotate(tw.spin);
+        ctx.fillStyle = tw.color;
+        ctx.fillRect(-tw.w / 2, -tw.h / 2, tw.w, tw.h);
+        ctx.restore();
+      }
+
+      // 7. Fighters & Equipped Weapon Visuals
       for (const f of fighters) {
         if (f.stocks <= 0) continue;
 
@@ -670,27 +1177,37 @@
         ctx.fillStyle = f.hitstun > 0 ? '#ffffff' : f.color;
         ctx.fillRect(f.x, f.y, f.w, f.h);
 
-        // Eye/Visor showing facing direction
+        // Visor
         ctx.fillStyle = '#090d16';
         const visorX = f.facing === 1 ? f.x + f.w - 12 : f.x + 3;
         ctx.fillRect(visorX, f.y + 9, 9, 6);
 
-        // Overhead tag
+        // Held Weapon Visual
+        if (f.weapon !== 'unarmed') {
+          const wSpec = WEAPONS[f.weapon];
+          ctx.fillStyle = wSpec.color;
+          const wx = f.facing === 1 ? f.x + f.w : f.x - 22;
+          ctx.fillRect(wx, f.y + 20, 22, 6);
+        }
+
+        // Name Tag
         ctx.fillStyle = f.color;
         ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(f.name, f.x + f.w / 2, f.y - 10);
         ctx.restore();
 
-        // Active Attack Swing Visual
+        // Active Attack Hitbox Flash
         if (f.activeAttack) {
           const atk = f.activeAttack;
-          ctx.fillStyle = atk.type === 'heavy' ? 'rgba(245, 158, 11, 0.55)' : 'rgba(248, 250, 252, 0.45)';
+          ctx.fillStyle = atk.color;
+          ctx.globalAlpha = atk.type === 'heavy' ? 0.65 : 0.45;
           ctx.fillRect(f.x + atk.offsetX, f.y + atk.offsetY, atk.w, atk.h);
+          ctx.globalAlpha = 1;
         }
       }
 
-      // 6. Hit & KO Particles
+      // 8. Particles
       for (const p of particles) {
         ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
         ctx.fillStyle = p.color;
@@ -700,46 +1217,52 @@
 
       ctx.restore();
 
-      // 7. Brawlhalla-Style Top-Right Stock & Damage HUD
+      // 9. Top-Right Brawlhalla HUD
       renderHUD();
     }
 
     function renderHUD() {
-      const startX = canvas.width - 280;
+      const startX = canvas.width - 310;
       fighters.forEach((f, idx) => {
-        const boxX = startX + idx * 135;
+        const boxX = startX + idx * 148;
         const boxY = 16;
 
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
         ctx.strokeStyle = f.color;
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(boxX, boxY, 122, 68, 10);
+        ctx.roundRect(boxX, boxY, 136, 82, 10);
         ctx.fill();
         ctx.stroke();
 
-        // Name & Stock pips
+        // Legend Name & Stocks
         ctx.fillStyle = f.color;
         ctx.font = 'bold 13px sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText(f.name, boxX + 12, boxY + 21);
+        ctx.fillText(f.name, boxX + 10, boxY + 20);
 
         for (let s = 0; s < 3; s++) {
           ctx.fillStyle = s < f.stocks ? f.color : '#334155';
           ctx.beginPath();
-          ctx.arc(boxX + 68 + s * 16, boxY + 16, 5, 0, Math.PI * 2);
+          ctx.arc(boxX + 86 + s * 15, boxY + 15, 4.5, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Damage Percentage readout
+        // Damage Percentage
         ctx.fillStyle = getDamageColor(f.damage);
-        ctx.font = '900 26px sans-serif';
-        ctx.fillText(`${Math.floor(f.damage)}%`, boxX + 12, boxY + 54);
+        ctx.font = '900 25px sans-serif';
+        ctx.fillText(`${Math.floor(f.damage)}%`, boxX + 10, boxY + 51);
+
+        // Equipped Weapon Badge
+        const wSpec = WEAPONS[f.weapon];
+        ctx.fillStyle = wSpec.color;
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(`⚔ ${wSpec.name}`, boxX + 10, boxY + 71);
       });
     }
 
-    resetMatch();
+    renderSelectUI();
     requestAnimationFrame(loop);
   </script>
 </body>
-</html>dwww
+</html>
